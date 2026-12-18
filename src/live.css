@@ -1,0 +1,177 @@
+.livePanel {
+  margin: 22px 0;
+  overflow-wrap: anywhere;
+}
+.liveCard {
+  padding: 23px 25px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+}
+.liveLabel,
+.liveSections h3,
+.snapshot > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.liveLabel {
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 630;
+}
+.liveLead h3 {
+  font-size: 19px;
+  margin: 7px 0 3px;
+  letter-spacing: -0.55px;
+}
+.liveLead p {
+  font-size: 13px;
+  max-width: 75ch;
+  line-height: 1.65;
+}
+.liveLead .serviceGap {
+  margin: 3px 0;
+}
+.liveLead button {
+  font-size: 13px;
+  margin-top: 13px;
+  font-weight: 620;
+}
+.snapshots {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 12px;
+}
+.snapshot {
+  display: block;
+  width: 199px;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 4px #14275108;
+  text-align: left;
+  background: #f6f8fc;
+}
+.snapshot.phone {
+  width: 108px;
+}
+.snapshot img {
+  width: 100%;
+  height: 110px;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+  background: white;
+}
+.snapshot:hover,
+.snapshot:focus-visible {
+  border-color: #99afff;
+  box-shadow: 0 3px 10px #3259ff16;
+}
+.snapshot > span {
+  font-size: 11px;
+  font-weight: 550;
+  padding: 7px 9px;
+  gap: 5px;
+  border-top: 1px solid var(--line);
+}
+.snapshot svg:last-child {
+  margin-left: auto;
+}
+.liveSections section {
+  margin-top: 18px;
+}
+.liveSections h3 {
+  font-size: 16px;
+  padding: 17px 23px;
+}
+.liveSections h3 svg {
+  color: var(--blue);
+}
+.liveSections small {
+  font-weight: 540;
+  letter-spacing: 0;
+}
+.liveSections summary {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) 95px auto;
+  padding: 16px 23px;
+  border-top: 1px solid var(--line);
+  gap: 12px;
+}
+.liveSections details[open] summary,
+.liveSections summary:hover {
+  background: #f7faff;
+}
+.liveSections details[open] .chev {
+  transform: rotate(90deg);
+}
+.liveSections p {
+  font-size: 13px;
+  margin-top: 3px;
+}
+.liveDetail {
+  padding: 9px 23px 17px;
+}
+.liveDetail .inline:not(:empty) {
+  margin-top: 12px;
+}
+.liveOutcome {
+  gap: 5px;
+}
+.capture {
+  width: min(1050px, 95vw);
+  padding: 12px 18px;
+}
+.capture img {
+  display: block;
+  max-height: 67vh;
+  object-fit: contain;
+  width: 100%;
+  background: #f4f6fa;
+  margin: 9px 0;
+  border: 1px solid var(--line);
+}
+.capture p {
+  font-size: 13px;
+}
+@media (max-width: 780px) {
+  .liveCard {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 18px;
+  }
+  .snapshots {
+    justify-content: start;
+    width: 100%;
+    gap: 8px;
+  }
+  .snapshot {
+    max-width: 61%;
+  }
+  .snapshot.phone {
+    flex: none;
+  }
+  .liveLead h3 {
+    font-size: 16px;
+  }
+  .liveSections summary {
+    padding: 14px;
+    gap: 5px 10px;
+    grid-template-columns: 1fr auto;
+  }
+  .liveSections .chev {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .liveSections h3,
+  .liveDetail {
+    padding: 14px;
+  }
+}

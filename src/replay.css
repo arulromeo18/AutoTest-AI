@@ -1,0 +1,232 @@
+.demoLinks {
+  gap: 20px;
+}
+.demoLinks button:hover {
+  text-decoration: underline;
+}
+.proofBox {
+  margin-top: 16px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.proofBox h3 {
+  font-size: 16px;
+  padding: 15px 22px;
+}
+.proofBox h3 svg {
+  color: var(--blue);
+}
+.proofHint {
+  margin: -8px 22px 14px;
+  font-size: 13px;
+}
+.proofRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 22px;
+  border-top: 1px solid var(--line);
+}
+.proofBox .proofRow + h3 {
+  border-top: 1px solid var(--line);
+}
+.proofRow p,
+.proofPair p,
+.replayFoot p {
+  font-size: 13px;
+  line-height: 1.6;
+  margin-top: 4px;
+}
+.proofRow button,
+.proofRow > div:last-child {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.verdict {
+  padding: 4px 9px;
+  background: #ecf0f7;
+  color: #52617c;
+  font-weight: 620;
+  font-size: 12px;
+  border-radius: 6px;
+}
+.verdict.open {
+  background: #fff0df;
+  color: #955000;
+}
+.verdict.verified {
+  background: #def8ee;
+  color: #08684f;
+}
+.verdict.repeat {
+  background: #eaf0ff;
+  color: #284bcc;
+}
+.replayViewer {
+  width: min(980px, 95vw);
+  max-height: 93dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.replayHead {
+  padding: 16px 23px;
+}
+.replayHead .blue {
+  font-size: 12px;
+  font-weight: 650;
+  margin-bottom: 4px;
+}
+.playStage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #172441;
+  padding: 16px;
+  background-image: radial-gradient(#ffffff22 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+.playImage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  box-shadow: 0 5px 22px #0002;
+}
+.playImage img {
+  display: block;
+  max-width: 100%;
+  max-height: 47dvh;
+  width: auto;
+  height: auto;
+}
+.clickPoint {
+  position: absolute;
+  translate: -50% -50%;
+  color: white;
+  background: #345cff26;
+  display: grid;
+  place-items: center;
+  height: 32px;
+  width: 32px;
+  border-radius: 100%;
+  border: 2px solid white;
+  box-shadow: 0 0 0 7px #3e67ff57;
+}
+.clickPoint svg {
+  transform: translate(13px, 12px);
+  color: #183fc7;
+  fill: white;
+  filter: drop-shadow(0 1px 1px white);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .clickPoint {
+    animation: highlightTarget 1s ease-out 2;
+  }
+}
+@keyframes highlightTarget {
+  to {
+    box-shadow: 0 0 0 20px #3e67ff00;
+  }
+}
+.playBar {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 15px;
+  padding: 16px 22px 9px;
+}
+.playBtn {
+  background: var(--blue);
+  color: white;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+}
+.playBtn:hover {
+  background: #213eb8;
+  color: white;
+}
+.frameTrack {
+  display: flex;
+  gap: 5px;
+}
+.frameTrack button {
+  height: 22px;
+  flex: 1;
+}
+.frameTrack button:before {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 5px;
+  background: #dae2f4;
+  border-radius: 6px;
+}
+.frameTrack button.played:before,
+.frameTrack button:hover:before {
+  background: var(--blue);
+}
+.replayFoot {
+  padding: 12px 23px 18px;
+  border-top: 1px solid var(--line);
+  background: #f8faff;
+}
+.replayFoot b {
+  margin-right: 5px;
+}
+.replayFoot .inline:not(:empty) {
+  margin-top: 14px;
+}
+.replayFoot .primary {
+  height: 37px;
+  font-size: 13px;
+}
+.proofPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+  background: #f1f4fa;
+  padding: 18px;
+}
+.proofPair .between {
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.proofPair img {
+  width: 100%;
+  max-height: 43dvh;
+  display: block;
+  object-fit: contain;
+  margin: 11px 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: white;
+}
+@media (max-width: 760px) {
+  .proofRow {
+    flex-direction: column;
+    align-items: start;
+  }
+  .proofHint {
+    margin: -4px 15px 12px;
+  }
+  .proofPair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .proofPair img {
+    max-height: 25dvh;
+  }
+  .replayHead,
+  .replayFoot,
+  .playBar,
+  .proofRow,
+  .proofBox h3 {
+    padding: 13px 15px;
+  }
+  .playStage {
+    padding: 8px;
+  }
+  .demoLinks {
+    gap: 12px;
+  }
+}
