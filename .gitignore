@@ -16,3 +16,7 @@ Thumbs.db
 *.log
 *.tmp
 *.tsbuildinfo
+.hosted/
+/CodeGenome/
+/PromptShield/
+/DeployPilot/

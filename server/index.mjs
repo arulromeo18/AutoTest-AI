@@ -1,3 +1,5 @@
+import { ownerGate, hostedSettings } from '../hosted.mjs'
+import { openHistory, historyRequest } from '../history.mjs'
 import { createServer } from 'node:http'
 import { spawn } from 'node:child_process'
 import { readFile, mkdir } from 'node:fs/promises'
@@ -33,8 +35,9 @@ async function body(req) {
   }
 }
 
-export function app(db, importer) {
-  const queue = createQueue(db, importer)
+export function app(db, importer, hosted = null, archive = null) {
+  const gate = hosted && ownerGate(hosted)
+  const queue = createQueue(db, importer, !!hosted)
   return createServer(async (req, res) => {
     const send = (status, data, type = 'application/json') => {
       res.writeHead(status, { 'Content-Type': type + '; charset=utf-8' })
@@ -49,7 +52,15 @@ export function app(db, importer) {
     )
     res.setHeader('Cache-Control', 'no-store')
     const host = req.headers.host
-    if (
+    if (gate) {
+      try {
+        if (!(await gate(req, res))) return
+        if (await historyRequest(req, res, archive)) return
+      } catch {
+        if (!res.headersSent) res.writeHead(400)
+        return res.end()
+      }
+    } else if (
       !['localhost', '127.0.0.1'].some((h) => host === h + ':' + req.socket.localPort) ||
       (req.headers.origin && req.headers.origin !== 'http://' + host)
     )
@@ -66,7 +77,13 @@ export function app(db, importer) {
         const name = path === '/' ? 'index.html' : path.slice(1)
         const file = await readFile(new URL(name, dist)).catch(() => null)
         return file
-          ? send(200, file, types[extname(name)])
+          ? send(
+              200,
+              hosted && name === 'index.html'
+                ? file.toString().replace('<html ', '<html data-hosted="1" ')
+                : file,
+              types[extname(name)],
+            )
           : error(404, 'Build the application first with npm run build.')
       }
       if (path === '/api/scans') {
@@ -74,8 +91,8 @@ export function app(db, importer) {
           return send(200, {
             jobs: db.list(),
             model: process.env.OLLAMA_MODEL || null,
-            runner: process.env.AUTOTEST_RUNNER === 'docker',
-            live: process.env.AUTOTEST_LIVE !== 'off',
+            runner: !hosted && process.env.AUTOTEST_RUNNER === 'docker',
+            live: !hosted && process.env.AUTOTEST_LIVE !== 'off',
           })
         if (method === 'POST') {
           try {
@@ -149,7 +166,8 @@ export function app(db, importer) {
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const port = Number(process.env.PORT || 4317)
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('Choose a valid PORT in .env.')
-  const address = 'http://127.0.0.1:' + port
+  const hosted = hostedSettings()
+  const address = hosted ? 'https://' + hosted.host : 'http://127.0.0.1:' + port
   const open = () => {
     console.log('AutoTest AI is ready at ' + address)
     if (process.argv.includes('--open') && process.platform === 'win32') {
@@ -158,17 +176,34 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
         .unref()
     }
   }
-  const running = await fetch(address + '/api/health', {
-    signal: AbortSignal.timeout(1500),
-    redirect: 'error',
-  })
-    .then((r) => r.json())
-    .catch(() => null)
+  const running = hosted
+    ? null
+    : await fetch(address + '/api/health', {
+        signal: AbortSignal.timeout(1500),
+        redirect: 'error',
+      })
+        .then((r) => r.json())
+        .catch(() => null)
   if (running?.service === 'autotest-ai') open()
   else {
-    const dir = new URL('../.autotest/', import.meta.url)
+    if (hosted) {
+      delete process.env.OLLAMA_MODEL
+      delete process.env.AUTOTEST_RUNNER
+      process.env.AUTOTEST_LIVE = 'off'
+      process.env.AUTOTEST_LAYOUT = 'off'
+    }
+    const dir = new URL(hosted ? '../.hosted/' : '../.autotest/', import.meta.url)
     await mkdir(dir, { recursive: true })
-    const db = createStore(fileURLToPath(new URL('history.sqlite', dir)))
-    app(db).listen(port, '127.0.0.1', open)
+    const archive = await openHistory(hosted)
+    const db = createStore(fileURLToPath(new URL('history.sqlite', dir)), archive)
+    const server = app(db, undefined, hosted, archive)
+    server.listen(port, hosted ? '0.0.0.0' : '127.0.0.1', open)
+    for (const signal of ['SIGTERM', 'SIGINT'])
+      process.once(signal, async () => {
+        server.close()
+        await archive?.close()
+        db.close()
+        process.exit(0)
+      })
   }
 }

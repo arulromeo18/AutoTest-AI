@@ -139,3 +139,32 @@ test('cancelling queued and active imports still allows the next job to run and 
   assert.ok(db.list().every((row) => row.finished && db.report(row.id) === null))
   assert.equal(db.previous('example/store', 'main'), null)
 })
+
+test('Hosted review completes on real files without launching a browser or containers', async (t) => {
+  const db = createStore(':memory:')
+  t.after(() => db.close())
+  const queue = createQueue(
+    db,
+    async ({ workDir, url }) => {
+      const source = '<html><title>Fixture</title><body>Store</body></html>'
+      await writeFile(join(workDir, 'index.html'), source)
+      return {
+        fullName: 'example/store',
+        url,
+        branch: 'main',
+        sha: 'a'.repeat(40),
+        files: 1,
+        bytes: source.length,
+        root: workDir,
+      }
+    },
+    true,
+  )
+  const { id } = queue.submit(link)
+  await waitFor(() => ['failed', 'done'].includes(db.read(id).state))
+  assert.equal(db.read(id).state, 'done')
+  const checks = db.report(id).checks
+  assert.equal(checks.find((x) => x.id === 'hosted-review')?.status, 'skip')
+  assert.ok(checks.some((x) => x.status !== 'skip'))
+  assert.ok(!checks.some((x) => x.id.startsWith('live-') && x.status !== 'skip'))
+})

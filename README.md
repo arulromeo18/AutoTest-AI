@@ -31,6 +31,37 @@ npm start
 
 Open [the local dashboard](http://127.0.0.1:4317). Choose **Watch replay demo** to explore the example below, or paste a repository URL such as `https://github.com/octocat/Spoon-Knife` into the empty field. Pasting starts the scan automatically. If you type the URL, select **Run tests**.
 
+## Free hosting with DeployPilot
+
+**AutoTest AI 1.1.0** runs locally by default. For a private online demonstration, use one Render **Free web service** per project. This app needs a Node server. Uploading the frontend alone to a static host leaves the API unavailable.
+
+Review public GitHub source, check API definitions, compare reports and export results. A hosted scan labels live execution as skipped. Run locally for Chrome journeys, responsive screenshots, visual replay of live failures, Docker tests and local Ollama summaries. A hosted score covers fewer checks.
+
+| Owner sign-in | Hosted workspace |
+| --- | --- |
+| ![AutoTest AI sign-in](screenshots/owner-login.png) | ![AutoTest AI workspace in hosted mode](screenshots/hosted-dashboard.png) |
+
+### Prepare a plan offline
+
+1. Start DeployPilot AI 1.3 locally. Choose **New project → ZIP** and select `AutoTest-AI-1.1.0-GitHub-Ready.zip`. When working from a checkout, select the folder containing `package.json`, `hosted.mjs` and `render.yaml`. Keep each app in its own repository.
+2. Review **Files** and any exclusions. Select **Deploy → Render → New free service → Preview free deployment**. Check for **AutoTest AI**, Node 24, one free instance, `npm run serve`, `/healthz` and automatic deployments switched off. Stop here for a dry run. Previewing the configuration creates no service.
+3. When ready to publish, use **GitHub** to review and publish a fresh repository you control. Prefer a private repository and allow Render to read it. DeployPilot excludes sensitive files and some repository settings. For a complete manual import, commit the extracted contents of `AutoTest-AI/` at repository root, including the lockfile. Never commit `.env`, `.autotest/`, `.hosted/`, credentials or local history.
+4. Recheck the GitHub revision and plan, select the Render workspace and confirm only if you intend to create the service. Alternatively, use the included [Render Blueprint](https://render.com/docs/blueprint-spec) once. Using both paths creates duplicate services.
+5. Open the assigned HTTPS address and sign in with the generated `PILOT_OWNER_KEY` from **Render → Environment**. Use a different key per app. One owner session lasts an hour. A new sign-in replaces the previous session. Sign out afterwards and rotate an exposed key in Render.
+
+### Storage and limits
+
+- The preset sets `PILOT_HOSTED=1`, binds to Render's `PORT` and requires the default `RENDER_EXTERNAL_HOSTNAME` and a key of at least 32 characters. Only the health response and login are public. Use the Render address directly. Keep hosted settings out of your local `.env`.
+- Hosted imports accept archives up to **50 MiB**, 25,000 entries and 150 MiB expanded. Use desktop mode for larger projects (up to 1 GiB archives) and sensitive data. Very complex projects can exhaust free memory even within these limits. The larger limits and desktop instructions in this guide describe local use.
+- [Render Free](https://render.com/docs/free) sleeps after 15 idle minutes. Its 750 active hours per month are shared across a workspace. Four continuously active apps exceed that allowance. Check build and bandwidth allowances too. Close dashboard tabs when idle. Free hosting is suitable for occasional demos.
+- By default, hosted files and history can disappear on sleep, restart or redeploy. Download important results. Desktop data under `.autotest/` stays separate and is never migrated automatically.
+- **Optional history sync** uses `PILOT_HISTORY_URL`. Supply a dedicated PostgreSQL connection URL from a trusted provider such as [Neon](https://neon.com/pricing) in the optional history field or Render Environment. Review its separate quota. No database is provisioned automatically. Use a direct URL with a database name and encoded credentials. The server verifies TLS and creates `pilot_history_v1`. A failed initial restore blocks startup to protect existing data.
+- Sync saves completed history and reports, which may include file paths, snippets, findings or notes. Only use a database approved for this material. The snapshot limit is 20 MiB before compression. Check the top bar and **Sync now** before leaving. Export important records separately. Use one service per app and database to avoid conflicting updates.
+
+### Verify locally
+
+With Node 24 and npm, run `npm ci --include=dev --ignore-scripts`, `npm run build` and `npm test`. With Chrome installed, `node tests/hosted.mjs` checks owner access, mobile layout and sign-out using a local proxy. `node tests/browser.mjs` exercises desktop mode. Both browser tests use local data by default. Live provider provisioning requires a separate, authorized run.
+
 ## Screenshots
 
 The screenshots follow two versions of **Wayfinder**, a small travel app created for the demo. Its trip details panel opens on the first click but stays open on the second.

@@ -3,7 +3,7 @@ import { liveResults } from './presentation.mjs'
 
 const browserCount = (report) => liveResults(report.checks)?.completed.length ?? null
 
-export function createStore(path) {
+export function createStore(path, archive) {
   const db = new DatabaseSync(path)
   db.exec(`PRAGMA busy_timeout=5000;
   CREATE TABLE IF NOT EXISTS scans (
@@ -33,6 +33,7 @@ export function createStore(path) {
       if (n != null) update.run(n, row.id)
     }
   }
+  archive?.attach(db, true)
   const fields =
     'id, started, finished, state, name, url, stage, progress, branch, sha, score, problems, browserChecks'
   const read = db.prepare(`SELECT ${fields} FROM scans WHERE id=?`)

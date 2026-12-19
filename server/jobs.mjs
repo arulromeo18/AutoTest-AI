@@ -10,7 +10,7 @@ import { checkLayout } from './layout.mjs'
 import { runLive } from './live.mjs'
 import { buildReport, enrich } from './reports.mjs'
 
-export function createQueue(db, importer = importRepo) {
+export function createQueue(db, importer = importRepo, hosted = false) {
   const jobs = new Map()
   let running = false
   async function drain() {
@@ -38,24 +38,39 @@ export function createQueue(db, importer = importRepo) {
         const retest = new Set(
           previous?.checks.filter((c) => ['fail', 'warn'].includes(c.status)).map((c) => c.id),
         )
-        const live = await runLive({ ...opts, pages: analysis.pages, retest, onProgress: progress(59, 32) })
+        const live = hosted
+          ? []
+          : await runLive({ ...opts, pages: analysis.pages, retest, onProgress: progress(59, 32) })
         const visited = live.some((c) => c.id === 'live-desktop' && c.status !== 'skip')
-        const layouts = visited ? [] : await checkLayout(opts)
-        const runtime = await runTests({
-          ...opts,
-          live: live.length > 0,
-          visited,
-          onProgress: progress(92, 3),
-        })
+        const layouts = hosted || visited ? [] : await checkLayout(opts)
+        const runtime = hosted
+          ? {
+              checks: [
+                {
+                  id: 'hosted-review',
+                  title: 'Live browser and container runs',
+                  status: 'skip',
+                  category: 'testing',
+                  summary: 'Hosted mode reviews source only. Run locally for Chrome and Docker.',
+                },
+              ],
+            }
+          : await runTests({
+              ...opts,
+              live: live.length > 0,
+              visited,
+              onProgress: progress(92, 3),
+            })
         runtime.checks.push(...live, ...layouts)
         progress(96, 0)(
           0,
           process.env.OLLAMA_MODEL ? 'Asking the local AI for a summary' : 'Preparing your report',
         )
         const report = buildReport({ repo, analysis, runtime, contracts, previous })
-        await enrich(report, signal).catch(() =>
-          console.warn('Local model unavailable or invalid response. Using the evidence-based summary.'),
-        )
+        if (!hosted)
+          await enrich(report, signal).catch(() =>
+            console.warn('Local model unavailable or invalid response. Using the evidence-based summary.'),
+          )
         signal.throwIfAborted()
         db.finish(id, report)
       } catch (err) {
@@ -82,7 +97,7 @@ export function createQueue(db, importer = importRepo) {
   }
   return {
     submit(raw) {
-      if (jobs.size >= 6) throw new Error('The queue is full. Wait for a scan to finish.')
+      if (jobs.size >= (hosted ? 1 : 6)) throw new Error('The queue is full. Wait for a scan to finish.')
       const { fullName: name } = parseRepo(raw)
       const url = raw.trim().split(/[?#]/)[0]
       const id = randomUUID()

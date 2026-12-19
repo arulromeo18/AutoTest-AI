@@ -5,9 +5,10 @@ import { pipeline } from 'node:stream/promises'
 import { crc32 } from 'node:zlib'
 import yauzl from 'yauzl'
 
-const GiB = 1024 ** 3
-const MAX_ENTRIES = 150_000
-const MAX_EXPANDED = 3 * GiB
+const hostedImport = process.env.PILOT_HOSTED === '1'
+const archiveLimit = hostedImport ? 50 * 1024 ** 2 : 1024 ** 3
+const MAX_ENTRIES = hostedImport ? 25_000 : 150_000
+const MAX_EXPANDED = 3 * archiveLimit
 const INVALID_URL = 'Paste a public GitHub repository URL like https://github.com/owner/project.'
 const UNSAFE_ZIP = 'This repository contains an unsupported file path or a damaged archive.'
 
@@ -79,8 +80,10 @@ async function metadata(path, signal) {
 async function download(url, file, signal, progress) {
   const response = await request(url, signal)
   const size = Number(response.headers.get('content-length'))
-  const tooLarge = 'The GitHub ZIP download exceeds the 1 GiB limit.'
-  if (size > GiB) {
+  const tooLarge = hostedImport
+    ? 'This archive exceeds 50 MiB. Use the desktop app for larger projects.'
+    : 'The GitHub ZIP download exceeds the 1 GiB limit.'
+  if (size > archiveLimit) {
     await response.body?.cancel()
     throw new ImportError(tooLarge)
   }
@@ -91,9 +94,9 @@ async function download(url, file, signal, progress) {
     async function* (chunks) {
       for await (const chunk of chunks) {
         bytes += chunk.length
-        if (bytes > GiB) throw new ImportError(tooLarge)
+        if (bytes > archiveLimit) throw new ImportError(tooLarge)
         if (Date.now() - lastUpdate > 500) {
-          const percent = Math.min(54, 10 + Math.floor((45 * bytes) / (size || GiB)))
+          const percent = Math.min(54, 10 + Math.floor((45 * bytes) / (size || archiveLimit)))
           progress(percent, 'Downloaded ' + (bytes / 1024 ** 2).toFixed(1) + ' MiB from GitHub')
           lastUpdate = Date.now()
         }
@@ -125,7 +128,9 @@ async function unpack(archive, root, signal, progress) {
     lastUpdate = Date.now()
   try {
     if (zip.entryCount > MAX_ENTRIES)
-      throw new ImportError('The project exceeds the limit of 150,000 archive entries.')
+      throw new ImportError(
+        'The project exceeds the limit of ' + MAX_ENTRIES.toLocaleString('en-US') + ' archive entries.',
+      )
     // The private staging directory encloses this entire tree. Only the
     // source subtree is mounted read-only for the unprivileged test runner.
     await mkdir(root, { mode: 0o755 })
@@ -152,7 +157,9 @@ async function unpack(archive, root, signal, progress) {
       }
 
       if (entry.uncompressedSize > MAX_EXPANDED - bytes) {
-        throw new ImportError('The extracted project would exceed the 3 GiB disk limit.')
+        throw new ImportError(
+          'The extracted project would exceed the ' + (hostedImport ? '150 MiB' : '3 GiB') + ' disk limit.',
+        )
       }
       await mkdir(dirname(target), { recursive: true, mode: 0o755 })
       const source = await zip.openReadStreamPromise(entry)
@@ -163,7 +170,9 @@ async function unpack(archive, root, signal, progress) {
           for await (const chunk of chunks) {
             bytes += chunk.length
             if (bytes > MAX_EXPANDED)
-              throw new ImportError('The extracted project exceeds the 3 GiB disk limit.')
+              throw new ImportError(
+                'The extracted project exceeds the ' + (hostedImport ? '150 MiB' : '3 GiB') + ' disk limit.',
+              )
             checksum = crc32(chunk, checksum)
             yield chunk
           }

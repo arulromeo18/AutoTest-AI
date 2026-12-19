@@ -1,3 +1,4 @@
+import { HostedBar, hosted } from './HostedBar'
 import { useState, useEffect, useRef, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -134,7 +135,7 @@ function Hero({ start, busy }: { start: (url: string) => Promise<void>; busy: bo
           <div className="helper">
             <Globe size={15} />
             Public repositories only <i /> <HardDrive size={16} />
-            Up to 1 GB
+            {hosted ? 'Up to 50 MiB' : 'Up to 1 GB'}
           </div>
         )}
       </div>
@@ -308,7 +309,7 @@ function Past({
           <ArrowLeft size={17} /> Dashboard
         </a>
       </div>
-      <p>Reports stored on this computer. Open any analysis to see its results.</p>
+      <p>Reports stored in this workspace. Open any analysis to see its results.</p>
       <label className="search">
         <Search size={18} />
         <input
@@ -490,6 +491,7 @@ function App() {
         </div>
       </header>
       <main className="shell">
+        <HostedBar />
         {!focus && !history && <Hero start={start} busy={busy} />}
         {focus && !current?.report && (
           <a className="inline back" href="#/">
@@ -541,7 +543,7 @@ function App() {
           <footer>
             <span>AutoTest AI</span>
             <span className="inline">
-              <HardDrive size={15} /> Local workspace
+              <HardDrive size={15} /> {hosted ? 'Private cloud' : 'Local workspace'}
             </span>
           </footer>
         )}
@@ -552,7 +554,7 @@ function App() {
           <p>
             Pasting a repository URL or its /tree/branch link starts a run. If you type the link, select Run
             tests. We download a ZIP of one commit, then remove the temporary files after the scan. Downloads
-            can be up to 1 GiB, with a 3 GiB extraction limit.
+            can be up to {hosted ? '50 MiB, with a 150 MiB' : '1 GiB, with a 3 GiB'} extraction limit.
           </p>
           <h3>2. Check the evidence</h3>
           <p>
@@ -607,15 +609,15 @@ function App() {
           </p>
           <p>Report assistant · {index.model || 'Local report lookup'}</p>
           <p>
-            To configure Docker or a local Ollama model, see the project README. Scan history stays on this
-            computer. Delete saved reports from History.
+            To configure Docker or a local Ollama model, see the project README. Scan history follows your
+            workspace storage setting. Delete saved reports from History.
           </p>
         </Modal>
       )}
       {modal && typeof modal === 'object' && (
         <Modal title="Delete analysis?" close={close}>
           <p>
-            This will permanently remove the local record for {modal.name} from {when(modal.started)}.
+            This will permanently remove the saved record for {modal.name} from {when(modal.started)}.
           </p>
           <div className="inline">
             <button className="outline" onClick={close}>
